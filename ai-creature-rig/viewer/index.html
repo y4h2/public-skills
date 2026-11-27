@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>UniRig 绑骨测试</title>
+<style>
+  html,body{margin:0;height:100%;font:13px/1.4 -apple-system,system-ui,sans-serif;background:#1d1f24;color:#ddd}
+  #app{display:flex;height:100%}
+  #view{flex:1;position:relative}
+  #side{width:300px;overflow:auto;background:#25282e;padding:12px;box-sizing:border-box;border-left:1px solid #333}
+  h2{font-size:14px;margin:14px 0 6px;color:#fff}
+  label{display:flex;align-items:center;gap:6px;margin:4px 0}
+  select,button{background:#333;color:#eee;border:1px solid #444;border-radius:4px;padding:4px 8px}
+  input[type=range]{flex:1}
+  .bone{margin:3px 0;padding:4px 6px;border-radius:4px;cursor:pointer}
+  .bone:hover{background:#333}.bone.sel{background:#3a4a7a}
+  #info{position:absolute;left:10px;top:10px;background:#000a;padding:6px 10px;border-radius:4px}
+  .row{display:flex;gap:6px;flex-wrap:wrap}
+</style>
+<script type="importmap">
+{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="view"><div id="info">加载中…</div></div>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('info').innerHTML =
+        '直接双击打开读不到模型文件。请改用：<a style="color:#8cf" href="http://127.0.0.1:8765/">http://127.0.0.1:8765/</a>（本机服务要开着）';
+    }
+    setTimeout(() => { const i = document.getElementById('info');
+      if (i.textContent === '加载中…') i.textContent = '页面脚本没跑起来：请用 http://127.0.0.1:8765/ 打开'; }, 8000);
+  </script>
+  <div id="side">
+    <h2>模型</h2>
+    <select id="model"></select>
+    <h2>显示</h2>
+    <label><input type="checkbox" id="showSkel" checked> 显示骨架</label>
+    <label><input type="checkbox" id="xray"> 半透明网格</label>
+    <label><input type="checkbox" id="wire"> 线框</label>
+    <label><input type="checkbox" id="weights"> 看选中骨头的权重（红=受影响）</label>
+    <h2>动画</h2>
+    <select id="clip"><option value="">（不播放）</option></select>
+    <h2>动起来（程序摆动）</h2>
+    <label><input type="checkbox" id="wiggle"> 全身摆动</label>
+    <label>幅度 <input type="range" id="amp" min="0" max="60" value="20"></label>
+    <label>速度 <input type="range" id="spd" min="1" max="40" value="10"></label>
+    <div class="row"><button id="reset">回到原姿势</button></div>
+    <h2>选中骨头</h2>
+    <div id="selName">点下面列表选一根</div>
+    <label>X <input type="range" class="rot" data-a="x" min="-90" max="90" value="0"></label>
+    <label>Y <input type="range" class="rot" data-a="y" min="-90" max="90" value="0"></label>
+    <label>Z <input type="range" class="rot" data-a="z" min="-90" max="90" value="0"></label>
+    <h2>骨头列表 <span id="cnt"></span></h2>
+    <div id="bones"></div>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+if (location.protocol === 'file:') throw new Error('file:// 打开，停止');
+const MODELS = (await fetch('models.json').then(r=>r.json()).catch(()=>[])) ;
+const view=document.getElementById('view'), info=document.getElementById('info');
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(devicePixelRatio);
+view.appendChild(renderer.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x2b2e35);
+const cam=new THREE.PerspectiveCamera(40,1,0.01,1000);
+const ctl=new OrbitControls(cam,renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x444444,2.2));
+const dl=new THREE.DirectionalLight(0xffffff,1.6); dl.position.set(3,5,4); scene.add(dl);
+const grid=new THREE.GridHelper(10,20,0x555555,0x3a3a3a); scene.add(grid);
+
+let mixer=null, clips=[], action=null;
+function playClip(){
+  if(action){action.stop();action=null;}
+  bones.forEach((b,i)=>b.quaternion.copy(rest[i]));
+  const v=document.getElementById('clip').value; if(v===''||!mixer)return;
+  document.getElementById('wiggle').checked=false;
+  action=mixer.clipAction(clips[+v]); action.reset().setLoop(THREE.LoopRepeat).play();
+}
+document.getElementById('clip').onchange=playClip;
+let root=null, helper=null, bones=[], rest=[], skinned=[], sel=-1, origColors=new Map();
+const loader=new GLTFLoader();
+const $=id=>document.getElementById(id);
+
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',resize); resize();
+
+const sel_=$('model');
+MODELS.forEach((m,i)=>sel_.add(new Option(m.name,i)));
+sel_.onchange=()=>load(MODELS[sel_.value]);
+
+function load(m){
+  if(!m){info.textContent='models.json 里没有模型';return;}
+  info.textContent='加载 '+m.file+' …';
+  loader.load(m.file,g=>{
+    if(root){scene.remove(root);scene.remove(helper);}
+    root=g.scene; scene.add(root);
+    // normalize size
+    const box=new THREE.Box3().setFromObject(root), size=box.getSize(new THREE.Vector3()).length();
+    const s=3/size; root.scale.setScalar(s);
+    const b2=new THREE.Box3().setFromObject(root); root.position.y-=b2.min.y;
+    const c=new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3());
+    root.position.x-=c.x; root.position.z-=c.z;
+    ctl.target.set(0,c.y- b2.min.y,0); cam.position.set(3.2,2.2,3.6); ctl.update();
+    skinned=[]; const set=new Set();
+    root.traverse(o=>{ if(o.isSkinnedMesh){skinned.push(o); o.skeleton.bones.forEach(b=>set.add(b));} });
+    bones=[...set]; rest=bones.map(b=>b.quaternion.clone());
+    helper=new THREE.SkeletonHelper(root); helper.material.depthTest=false; helper.material.linewidth=2; scene.add(helper);
+    origColors.clear(); applyDisplay();
+    const meshes=[]; root.traverse(o=>o.isMesh&&meshes.push(o));
+    info.textContent=`${m.name}：${bones.length} 根骨头，${meshes.length} 个网格，其中 ${skinned.length} 个有蒙皮`;
+    $('cnt').textContent='('+bones.length+')';
+    const list=$('bones'); list.innerHTML='';
+    bones.forEach((b,i)=>{const d=document.createElement('div');d.className='bone';d.textContent=b.name||('bone '+i);d.onclick=()=>pick(i);list.appendChild(d);});
+    sel=-1; $('selName').textContent='点下面列表选一根';
+    mixer=new THREE.AnimationMixer(root); clips=g.animations; action=null;
+    const cs=$('clip'); cs.innerHTML='<option value="">（不播放）</option>';
+    clips.forEach((c,i)=>cs.add(new Option(`${c.name}（${c.duration.toFixed(1)} 秒）`,i)));
+    if(clips.length){cs.value='0';playClip();}
+  },undefined,e=>info.textContent='加载失败：'+e.message);
+}
+
+function pick(i){
+  sel=i; document.querySelectorAll('.bone').forEach((d,j)=>d.classList.toggle('sel',j===i));
+  $('selName').textContent=bones[i].name;
+  const e=new THREE.Euler().setFromQuaternion(rest[i].clone().invert().multiply(bones[i].quaternion));
+  document.querySelectorAll('.rot').forEach(r=>r.value=THREE.MathUtils.radToDeg(e[r.dataset.a]));
+  applyDisplay();
+}
+document.querySelectorAll('.rot').forEach(r=>r.oninput=()=>{
+  if(sel<0)return; const v={}; document.querySelectorAll('.rot').forEach(x=>v[x.dataset.a]=THREE.MathUtils.degToRad(+x.value));
+  bones[sel].quaternion.copy(rest[sel]).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(v.x,v.y,v.z)));
+});
+$('reset').onclick=()=>{bones.forEach((b,i)=>b.quaternion.copy(rest[i]));$('wiggle').checked=false;document.querySelectorAll('.rot').forEach(r=>r.value=0);};
+['showSkel','xray','wire','weights'].forEach(id=>$(id).onchange=applyDisplay);
+
+function applyDisplay(){
+  if(!root)return;
+  helper.visible=$('showSkel').checked;
+  root.traverse(o=>{
+    if(!o.isMesh)return;
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    mats.forEach(m=>{m.wireframe=$('wire').checked;m.transparent=$('xray').checked;m.opacity=$('xray').checked?0.35:1;m.depthWrite=!$('xray').checked;});
+    // weight view
+    if(o.isSkinnedMesh){
+      const g=o.geometry;
+      if(!origColors.has(o)) origColors.set(o,{mat:o.material});
+      if($('weights').checked && sel>=0){
+        const bi=o.skeleton.bones.indexOf(bones[sel]);
+        const si=g.attributes.skinIndex, sw=g.attributes.skinWeight, n=si.count;
+        const col=new Float32Array(n*3);
+        for(let k=0;k<n;k++){let w=0;for(let c=0;c<4;c++) if(si.getComponent(k,c)===bi) w+=sw.getComponent(k,c);
+          col[k*3]=0.2+0.8*w; col[k*3+1]=0.25*(1-w); col[k*3+2]=0.6*(1-w);}
+        g.setAttribute('color',new THREE.BufferAttribute(col,3));
+        o.material=new THREE.MeshLambertMaterial({vertexColors:true,wireframe:$('wire').checked});
+      } else { o.material=origColors.get(o).mat; }
+    }
+  });
+}
+
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+  const dt=clock.getDelta(); const t=clock.elapsedTime;
+  if(mixer && action) mixer.update(dt);
+  if($('wiggle').checked && bones.length){
+    if(action){action.stop();action=null;$('clip').value='';}
+    const a=THREE.MathUtils.degToRad(+$('amp').value), sp=+$('spd').value/10;
+    bones.forEach((b,i)=>{ if(!b.parent||!b.parent.isBone){b.quaternion.copy(rest[i]);return;}
+      const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(t*sp*2+i*0.6)*a*0.5, 0, Math.sin(t*sp*2+i*0.9)*a*0.5));
+      b.quaternion.copy(rest[i]).multiply(q);});
+  }
+  ctl.update(); renderer.render(scene,cam);
+});
+load(MODELS[0]);
+</script>
+</body>
+</html>

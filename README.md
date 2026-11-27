@@ -9,6 +9,7 @@
 | [getnote](./getnote/) | Get笔记 API - 创建、搜索、管理笔记和知识库 |
 | [getnote-obsidian-sync](./getnote-obsidian-sync/) | 将 Get笔记 同步到本地 Obsidian vault |
 | [dispatch-week](./dispatch-week/) | 每周一个「调度台」主 session：只派活、收汇报，要拍板的事集中到一张待决策页 |
+| [ai-creature-rig](./ai-creature-rig/) | 一张图做出会动的 3D 生物：Tripo 图生 3D → 云 GPU 跑 UniRig 绑骨 → Blender 重算权重 → 自动生成待机/扇翅膀动画，含省钱清单、安全注意和已知问题 |
 
 ## 安装
 
@@ -40,6 +41,16 @@ API Key 获取: https://www.biji.com/openapi
 装好后把 SKILL.md 里的待决策页链接换成我自己的。
 ```
 
+**安装 ai-creature-rig：**
+
+```
+请安装 AI 生物绑骨技能，帮我把 AI 生成的 3D 生物绑骨并做动画。
+技能地址: https://github.com/y4h2/public-skills/tree/main/ai-creature-rig
+需要：本机 Blender 5.x、Runpod 账号（租 NVIDIA GPU）、RUNPOD_API_KEY 环境变量。
+```
+
+![dragon flap](./ai-creature-rig/assets/dragon_flap.gif)
+
 ### 一键安装（所有技能）
 
 ```bash
@@ -47,9 +58,9 @@ git clone https://github.com/y4h2/public-skills.git
 cd public-skills
 
 # 安装所有技能
-for skill in getnote getnote-obsidian-sync dispatch-week; do
+for skill in getnote getnote-obsidian-sync dispatch-week ai-creature-rig; do
   mkdir -p ~/.claude/skills/$skill
-  cp $skill/SKILL.md ~/.claude/skills/$skill/SKILL.md
+  cp -R $skill/. ~/.claude/skills/$skill/   # ai-creature-rig 带脚本和测试页，要整个目录
 done
 ```
 
@@ -73,7 +84,7 @@ cp public-skills/getnote/SKILL.md ~/.claude/skills/getnote/SKILL.md
 
 ## 配置
 
-getnote 和 getnote-obsidian-sync 需要 Get笔记 API 凭证（dispatch-week 不需要）。在 `~/.zshrc`（或 `~/.bashrc`）中添加：
+getnote 和 getnote-obsidian-sync 需要 Get笔记 API 凭证（dispatch-week 不需要；ai-creature-rig 需要 `RUNPOD_API_KEY`，见其 SKILL.md 的「安全注意」）。在 `~/.zshrc`（或 `~/.bashrc`）中添加：
 
 ```bash
 export GETNOTE_API_KEY="gk_live_your_api_key"
