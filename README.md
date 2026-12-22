@@ -10,6 +10,8 @@
 | [getnote-obsidian-sync](./getnote-obsidian-sync/) | 将 Get笔记 同步到本地 Obsidian vault |
 | [dispatch-week](./dispatch-week/) | 每周一个「调度台」主 session：只派活、收汇报，要拍板的事集中到一张待决策页 |
 | [ai-creature-rig](./ai-creature-rig/) | 一张图做出会动的 3D 生物：Tripo 图生 3D → 云 GPU 跑 UniRig 绑骨 → Blender 重算权重 → 自动生成待机/扇翅膀动画，含省钱清单、安全注意和已知问题 |
+| [task-kickoff](./task-kickoff/) | 开工前一次问清目标、做到什么算完、哪些不能碰和预算，写成任务卡；用到八成汇报，到上限就停 |
+| [codex-dispatch](./codex-dispatch/) | Claude 拆任务、验收，Codex（gpt-6.3-astra）一次做一件边界清楚的事；token、调用次数、时长、看图张数都有上限 |
 
 ## 安装
 
@@ -58,7 +60,7 @@ git clone https://github.com/y4h2/public-skills.git
 cd public-skills
 
 # 安装所有技能
-for skill in getnote getnote-obsidian-sync dispatch-week ai-creature-rig; do
+for skill in getnote getnote-obsidian-sync dispatch-week ai-creature-rig task-kickoff codex-dispatch; do
   mkdir -p ~/.claude/skills/$skill
   cp -R $skill/. ~/.claude/skills/$skill/   # ai-creature-rig 带脚本和测试页，要整个目录
 done
