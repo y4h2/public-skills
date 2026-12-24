@@ -1,0 +1,9 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>动漫头发预览</title><link rel="icon" href="data:,">
+<style>:root{font:15px/1.5 system-ui,"PingFang SC",sans-serif;color:#2f2536}body{margin:0;background:#f1ecf4;overflow:hidden}canvas{display:block;touch-action:none}
+#bar{position:fixed;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 12px}
+button{font:inherit;min-height:44px;padding:0 16px;border:1px solid #b7a3c6;background:#fff;color:inherit;border-radius:8px;cursor:pointer}button[aria-pressed=true]{background:#6c4687;color:#fff}button:focus-visible{outline:3px solid #e9a13b}
+#s{position:fixed;left:16px;top:14px}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/addons/"}}</script>
+<div id="s">正在生成头发…</div>
+<div id="bar"><button data-m="idle">待机</button><button data-m="turn">转头</button><button data-m="nod">点头</button><button data-m="run">跑动</button><button id="bone" aria-pressed="false">骨骼</button><button id="dl">导出 GLB</button></div>
+<script type="module" src="./main.js"></script></html>

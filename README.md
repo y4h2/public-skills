@@ -12,6 +12,7 @@
 | [ai-creature-rig](./ai-creature-rig/) | 一张图做出会动的 3D 生物：Tripo 图生 3D → 云 GPU 跑 UniRig 绑骨 → Blender 重算权重 → 自动生成待机/扇翅膀动画，含省钱清单、安全注意和已知问题 |
 | [task-kickoff](./task-kickoff/) | 开工前一次问清目标、做到什么算完、哪些不能碰和预算，写成任务卡；用到八成汇报，到上限就停 |
 | [codex-dispatch](./codex-dispatch/) | Claude 拆任务、验收，Codex（gpt-6.3-astra）一次做一件边界清楚的事；token、调用次数、时长、看图张数都有上限 |
+| [anime-hair-3d](./anime-hair-3d/) | 照原画用代码做动漫角色的 3D 头发：改原图、分层、放片、绑骨、导出 GLB，带露头皮和穿插检查。做过高马尾和短碎发 |
 
 ## 安装
 
@@ -53,6 +54,16 @@ API Key 获取: https://www.biji.com/openapi
 
 ![dragon flap](./ai-creature-rig/assets/dragon_flap.gif)
 
+**安装 anime-hair-3d：**
+
+```
+请安装动漫头发技能，帮我照原画做角色的 3D 头发。
+技能地址: https://github.com/y4h2/public-skills/tree/main/anime-hair-3d
+需要：Node 20+、Chrome、playwright-core；改原图和出分束图用 Codex CLI 或别的图片工具。
+```
+
+![anime hair](./anime-hair-3d/assets/motion.gif)
+
 ### 一键安装（所有技能）
 
 ```bash
@@ -60,9 +71,9 @@ git clone https://github.com/y4h2/public-skills.git
 cd public-skills
 
 # 安装所有技能
-for skill in getnote getnote-obsidian-sync dispatch-week ai-creature-rig task-kickoff codex-dispatch; do
+for skill in getnote getnote-obsidian-sync dispatch-week ai-creature-rig task-kickoff codex-dispatch anime-hair-3d; do
   mkdir -p ~/.claude/skills/$skill
-  cp -R $skill/. ~/.claude/skills/$skill/   # ai-creature-rig 带脚本和测试页，要整个目录
+  cp -R $skill/. ~/.claude/skills/$skill/   # ai-creature-rig、anime-hair-3d 带脚本和测试页，要整个目录
 done
 ```
 
