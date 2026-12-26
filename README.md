@@ -13,6 +13,7 @@
 | [task-kickoff](./task-kickoff/) | 开工前一次问清目标、做到什么算完、哪些不能碰和预算，写成任务卡；用到八成汇报，到上限就停 |
 | [codex-dispatch](./codex-dispatch/) | Claude 拆任务、验收，Codex（gpt-6.3-astra）一次做一件边界清楚的事；token、调用次数、时长、看图张数都有上限 |
 | [anime-hair-3d](./anime-hair-3d/) | 照原画用代码做动漫角色的 3D 头发：改原图、分层、放片、绑骨、导出 GLB，带露头皮和穿插检查。做过高马尾和短碎发 |
+| [sewn-garments](./sewn-garments/) | 给 3D 角色做衣服：画平面版型，在 Blender 里缝好、跑布料模拟，导出 three.js 能播的 GLB。带网页编辑器、打版笔记和让 Codex 在裁片上画图案的脚本（[English](./sewn-garments/README.md)） |
 
 ## 安装
 
@@ -64,6 +65,16 @@ API Key 获取: https://www.biji.com/openapi
 
 ![anime hair](./anime-hair-3d/assets/motion.gif)
 
+**安装 sewn-garments：**
+
+```
+请安装做衣服技能，帮我从平面版型给 3D 角色缝衣服。
+技能地址: https://github.com/y4h2/public-skills/tree/main/sewn-garments
+需要：macOS、Blender 5.2 + MPFB 扩展、MakeHuman system assets、three.js 示例里的 Xbot.glb、ffmpeg、tmux。
+```
+
+![six patterns](./sewn-garments/assets/six-patterns.gif)
+
 ### 一键安装（所有技能）
 
 ```bash
@@ -71,9 +82,9 @@ git clone https://github.com/y4h2/public-skills.git
 cd public-skills
 
 # 安装所有技能
-for skill in getnote getnote-obsidian-sync dispatch-week ai-creature-rig task-kickoff codex-dispatch anime-hair-3d; do
+for skill in getnote getnote-obsidian-sync dispatch-week ai-creature-rig task-kickoff codex-dispatch anime-hair-3d sewn-garments; do
   mkdir -p ~/.claude/skills/$skill
-  cp -R $skill/. ~/.claude/skills/$skill/   # ai-creature-rig、anime-hair-3d 带脚本和测试页，要整个目录
+  cp -R $skill/. ~/.claude/skills/$skill/   # ai-creature-rig、anime-hair-3d、sewn-garments 带脚本和测试页，要整个目录
 done
 ```
 
